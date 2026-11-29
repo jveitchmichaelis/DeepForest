@@ -213,7 +213,9 @@ class Dinov3Model(nn.Module):
 
         # Use the normalized output. hidden_states[-1] skips the final norm
         # layer, which leaves its parameters unused and breaks DDP training.
-        with torch.set_grad_enabled(self.training and not self.freeze_backbone):
+        with torch.set_grad_enabled(
+            torch.is_grad_enabled() and self.training and not self.freeze_backbone
+        ):
             tokens = self.model(pixel_values=x).last_hidden_state
         base_features = self._reshape_to_spatial(tokens, h_patches, w_patches)
 

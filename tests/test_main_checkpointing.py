@@ -11,11 +11,11 @@ from deepforest import get_data, main, utilities
 ARCHITECTURES = ["retinanet", "automodel", "retinanet_dinov3"]
 
 @pytest.fixture
-def config(architecture, tmp_path_factory):
+def config(architecture, tmp_path_factory, dinov3_encoder):
     # Basic from-scratch config for fast tests
     config = {
         "architecture": architecture,
-        "model": {"name": None},
+        "model": {"name": dinov3_encoder if architecture == "retinanet_dinov3" else None},
         "num_classes": 1,
         "label_dict": {"Tree": 0},
         "train": {
@@ -292,7 +292,7 @@ def test_load_from_checkpoint_with_config_dict(config):
             "architecture": config["architecture"],
             "batch_size": 8,
             "train": {"epochs": 20},
-            "model": {"name": None},
+            "model": {"name": config["model"]["name"]},
             "label_dict": config["label_dict"],
             "num_classes": config["num_classes"],
         }
