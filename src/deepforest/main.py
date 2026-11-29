@@ -1127,23 +1127,24 @@ class deepforest(pl.LightningModule):
     def configure_optimizers(self):
         opt_cfg = self.config.train.optimizer
         lr = self.config.train.lr
+        params = [p for p in self.model.parameters() if p.requires_grad]
         if opt_cfg.type == "Adam":
             optimizer = optim.Adam(
-                self.model.parameters(),
+                params,
                 lr=lr,
                 betas=tuple(opt_cfg.betas),
                 weight_decay=opt_cfg.weight_decay,
             )
         elif opt_cfg.type == "AdamW":
             optimizer = optim.AdamW(
-                self.model.parameters(),
+                params,
                 lr=lr,
                 betas=tuple(opt_cfg.betas),
                 weight_decay=opt_cfg.weight_decay,
             )
         elif opt_cfg.type == "SGD":
             optimizer = optim.SGD(
-                self.model.parameters(),
+                params,
                 lr=lr,
                 momentum=opt_cfg.momentum,
                 weight_decay=opt_cfg.weight_decay,
