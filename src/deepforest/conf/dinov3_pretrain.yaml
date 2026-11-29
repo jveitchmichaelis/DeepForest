@@ -1,0 +1,45 @@
+# Pretraining config for RetinaNet with a DINOv3 vision transformer backbone.
+# The facebook/dinov3 repositories are gated: accept the license on
+# Hugging Face and log in before first use.
+defaults:
+  - config
+  - _self_
+
+architecture: 'retinanet_dinov3'
+
+# Override model.name with e.g. 'facebook/dinov3-vitl16-pretrain-sat493m' to test SAT weights.
+model:
+  name: 'facebook/dinov3-vitl16-pretrain-lvd1689m'
+  revision: 'main'
+
+num_classes: 1
+label_dict:
+  Tree: 0
+
+batch_size: 16
+workers: 8
+accelerator: auto
+precision: bf16-mixed
+matmul_precision: high
+
+train:
+  csv_file: MISSING
+  root_dir: MISSING
+  freeze_backbone: True
+  lr: 1e-4
+  optimizer:
+    type: AdamW
+    weight_decay: 0.01
+  epochs: 20
+  scheduler:
+    type: cosine
+    params:
+      T_max: 20
+      eta_min: 1e-6
+  augmentations:
+    - HorizontalFlip
+
+validation:
+  csv_file: MISSING
+  root_dir: MISSING
+  val_accuracy_interval: 1

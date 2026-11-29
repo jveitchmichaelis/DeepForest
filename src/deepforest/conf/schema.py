@@ -196,7 +196,6 @@ class Config:
     sync_batchnorm: bool = False
     use_distributed_sampler: bool = True
     batch_size: int = 1
-    precision: str | None = None
     matmul_precision: str = "highest"
 
     architecture: str = "retinanet"
