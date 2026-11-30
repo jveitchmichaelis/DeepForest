@@ -101,7 +101,10 @@ class deepforest(pl.LightningModule):
                 class_metrics=True, iou_threshold=self.config.validation.iou_threshold
             )
 
-            self.mAP_metric = MeanAveragePrecision(backend="faster_coco_eval")
+            self.mAP_metric = MeanAveragePrecision(
+                backend="faster_coco_eval",
+                max_detection_thresholds=sorted({1, 10, self.config.detections_per_img}),
+            )
 
             self.precision_recall_metric = RecallPrecision(
                 iou_threshold=self.config.validation.iou_threshold,

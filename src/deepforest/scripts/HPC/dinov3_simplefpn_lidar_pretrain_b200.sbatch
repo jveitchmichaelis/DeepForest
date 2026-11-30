@@ -3,7 +3,7 @@
 #SBATCH --nodes=1
 #SBATCH --partition=hpg-b200
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=196GB
+#SBATCH --mem=512GB
 #SBATCH --time=24:00:00
 #SBATCH --gpus=4
 #SBATCH --ntasks-per-node=4
