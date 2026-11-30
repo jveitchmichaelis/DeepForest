@@ -76,6 +76,7 @@ class TrainConfig:
     csv_file: str | None = None
     root_dir: str | None = None
     lr: float = 0.001
+    backbone_lr: float | None = None
     optimizer: OptimizerConfig = field(default_factory=OptimizerConfig)
     scheduler: SchedulerConfig = field(default_factory=SchedulerConfig)
     epochs: int = 1

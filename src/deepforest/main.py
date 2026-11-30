@@ -1124,27 +1124,60 @@ class deepforest(pl.LightningModule):
 
         return results
 
+    def _optimizer_param_groups(
+        self,
+        lr: float,
+        backbone_lr: float | None,
+        weight_decay: float,
+        no_decay_1d: bool,
+    ) -> list[dict]:
+        """Build optimizer parameter groups for trainable parameters."""
+        backbone_ids: set[int] = set()
+        if backbone_lr is not None and hasattr(self.model, "backbone"):
+            backbone = self.model.backbone
+            encoder = getattr(backbone, "model", getattr(backbone, "body", backbone))
+            backbone_ids = {id(p) for p in encoder.parameters()}
+
+        grouped: dict[tuple[float, float], list[torch.nn.Parameter]] = {}
+        for p in self.model.parameters():
+            if not p.requires_grad:
+                continue
+            p_lr = backbone_lr if id(p) in backbone_ids else lr
+            p_wd = 0.0 if (no_decay_1d and p.ndim < 2) else weight_decay
+            grouped.setdefault((p_lr, p_wd), []).append(p)
+
+        return [
+            {"params": params, "lr": p_lr, "weight_decay": p_wd}
+            for (p_lr, p_wd), params in grouped.items()
+        ]
+
     def configure_optimizers(self):
         opt_cfg = self.config.train.optimizer
         lr = self.config.train.lr
-        params = [p for p in self.model.parameters() if p.requires_grad]
+        backbone_lr = getattr(self.config.train, "backbone_lr", None)
+        param_groups = self._optimizer_param_groups(
+            lr=lr,
+            backbone_lr=backbone_lr,
+            weight_decay=opt_cfg.weight_decay,
+            no_decay_1d=opt_cfg.type == "AdamW",
+        )
         if opt_cfg.type == "Adam":
             optimizer = optim.Adam(
-                params,
+                param_groups,
                 lr=lr,
                 betas=tuple(opt_cfg.betas),
                 weight_decay=opt_cfg.weight_decay,
             )
         elif opt_cfg.type == "AdamW":
             optimizer = optim.AdamW(
-                params,
+                param_groups,
                 lr=lr,
                 betas=tuple(opt_cfg.betas),
                 weight_decay=opt_cfg.weight_decay,
             )
         elif opt_cfg.type == "SGD":
             optimizer = optim.SGD(
-                params,
+                param_groups,
                 lr=lr,
                 momentum=opt_cfg.momentum,
                 weight_decay=opt_cfg.weight_decay,

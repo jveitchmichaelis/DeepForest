@@ -52,6 +52,7 @@ train:
 
     # Optimizer initial learning rate
     lr: 0.001
+    backbone_lr:
     optimizer:
         type: SGD
         weight_decay: 0.0

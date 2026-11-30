@@ -148,3 +148,42 @@ def test_pyramid_exact_integer_strides(dinov3_encoder):
     feats = model.backbone(images.tensors)
     strides = [images.tensors.shape[-1] / f.shape[-1] for f in feats.values()]
     assert strides == [8.0, 16.0, 32.0, 64.0]
+
+
+def test_differential_backbone_lr_and_no_decay_1d(dinov3_encoder, tmp_path):
+    m = main.deepforest(
+        config="dinov3",
+        config_args={
+            "model": {"name": dinov3_encoder},
+            "train": {
+                "freeze_backbone": False,
+                "lr": 1e-4,
+                "backbone_lr": 1e-5,
+                "optimizer": {"type": "AdamW", "weight_decay": 0.01},
+            },
+            "accelerator": "cpu",
+            "devices": 1,
+            "log_root": str(tmp_path),
+        },
+    )
+    opt = m.configure_optimizers()
+    bb_ids = {id(p) for p in m.model.backbone.model.parameters() if p.requires_grad}
+    head_ids = {id(p) for p in m.model.backbone.fpn.parameters() if p.requires_grad}
+
+    seen_bb = set()
+    seen_head = set()
+    for group in opt.param_groups:
+        for p in group["params"]:
+            if p.ndim < 2:
+                assert group["weight_decay"] == 0.0
+            else:
+                assert group["weight_decay"] == 0.01
+            if id(p) in bb_ids:
+                assert group["lr"] == 1e-5
+                seen_bb.add(id(p))
+            elif id(p) in head_ids:
+                assert group["lr"] == 1e-4
+                seen_head.add(id(p))
+
+    assert seen_bb == bb_ids
+    assert seen_head == head_ids
