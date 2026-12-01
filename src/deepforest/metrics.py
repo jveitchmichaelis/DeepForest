@@ -166,15 +166,19 @@ class RecallPrecision(Metric):
         ranks."""
         super()._sync_dist(dist_sync_fn=dist_sync_fn, process_group=process_group)
 
-        # Gather results dataframes
+        # Gather results dataframes onto rank 0 only to avoid world_size x RAM spikes
         if torch.distributed.is_available() and torch.distributed.is_initialized():
             world_size = torch.distributed.get_world_size(group=process_group)
-            torch.distributed.barrier(group=process_group)
-            gathered = [None] * world_size
-            torch.distributed.all_gather_object(
-                gathered, self.results, group=process_group
+            rank = torch.distributed.get_rank(group=process_group)
+            gathered = [None] * world_size if rank == 0 else None
+            torch.distributed.gather_object(
+                self.results, gathered, dst=0, group=process_group
             )
-            self.results = [df for rank_results in gathered for df in rank_results]
+            self.results = (
+                [df for rank_results in gathered for df in rank_results]
+                if gathered is not None
+                else []
+            )
 
     def compute(self) -> dict:
         """Computes the recall/precision metrics.

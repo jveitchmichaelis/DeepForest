@@ -300,17 +300,17 @@ class deepforest(pl.LightningModule):
 
         return formatted_result.reset_index(drop=True)
 
-    def _gather_prediction_frames(self, frames):
+    def _gather_prediction_frames(self, frames, dst: int | None = None):
         """Gather prediction frames across ranks."""
         if not frames:
-            return distributed.gather_dataframe(pd.DataFrame())
+            return distributed.gather_dataframe(pd.DataFrame(), dst=dst)
 
         local_frames = [frame for frame in frames if not frame.empty]
         if not local_frames:
-            return distributed.gather_dataframe(frames[0].iloc[0:0].copy())
+            return distributed.gather_dataframe(frames[0].iloc[0:0].copy(), dst=dst)
 
         local_results = pd.concat(local_frames, ignore_index=True)
-        return distributed.gather_dataframe(local_results)
+        return distributed.gather_dataframe(local_results, dst=dst)
 
     def on_fit_start(self):
         if self.config.train.csv_file is None and self.existing_train_dataloader is None:
@@ -1027,7 +1027,7 @@ class deepforest(pl.LightningModule):
         if self.trainer.sanity_checking:  # optional skip
             return
 
-        gathered_predictions = self._gather_prediction_frames(self.predictions)
+        gathered_predictions = self._gather_prediction_frames(self.predictions, dst=0)
         self.predictions = (
             [gathered_predictions] if not gathered_predictions.empty else []
         )
